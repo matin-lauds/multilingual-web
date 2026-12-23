@@ -1,23 +1,23 @@
-# Multilingual Web
+# 多语言网站
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+简体中文 · [English](README.en.md)
 
-A reusable Agent Skill and dependency-free JavaScript reference runtime for multilingual websites and transactional email in English, Simplified Chinese and Traditional Chinese. It is independent of any particular application and operates only on the integrating application's own catalogs, configuration and data.
+为网站与事务邮件提供语言识别、偏好保存、界面翻译及本地化消息支持，覆盖简体中文、繁体中文和英文。附带无第三方依赖的 JavaScript 参考模块，仅使用接入方自己的语言目录与配置。
 
-## Features
+## 功能
 
-- Canonical locale identifiers, regional aliases and browser / weighted HTTP language negotiation.
-- Explicit choice → cookie → local storage → browser language → fallback, with safe storage handling.
-- Text-only, opt-in UI localization, accessible attributes and updates for dynamic annotated controls.
-- Keyed, complete-sentence translation catalogs and placeholder / key parity checks.
-- Same-locale email subject, preheader, plain text and escaped HTML, with guidance for saved recipient language.
-- Six executable synthetic tests and implementation checklists.
+- 统一语言标识，匹配地区别名、浏览器语言及带权重的 HTTP 语言协商。
+- 优先级：显式选择 → Cookie → 本地存储 → 浏览器语言 → 回退语言，并安全处理存储受限情况。
+- 仅对显式标注的文本界面及无障碍属性进行本地化，支持动态控件更新。
+- 以稳定键维护完整语句翻译，检查各语言的键及占位符一致性。
+- 同一语言的邮件主题、预标题、纯文本及转义后的 HTML，并提供保存收件人语言偏好的指南。
+- 六项可执行的合成测试及实施检查清单。
 
-This is not an AI translator, hosted translation API or universal text converter. Supply your own reviewed catalogs and actual integration tests.
+本项目不是 AI 翻译器、托管翻译 API 或万能文本转换器。接入应用需要提供经过审核的翻译目录及真实集成测试。
 
-## Install the Agent Skill
+## 安装 Agent Skill
 
-Run from the target repository root:
+在目标仓库根目录运行：
 
 ```bash
 git clone https://github.com/auraliushale-rgb/multilingual-web.git
@@ -25,7 +25,7 @@ mkdir -p .agents/skills
 cp -R multilingual-web/multilingual-web .agents/skills/
 ```
 
-Windows PowerShell:
+Windows PowerShell：
 
 ```powershell
 git clone https://github.com/auraliushale-rgb/multilingual-web.git
@@ -33,13 +33,13 @@ New-Item -ItemType Directory -Force .agents/skills | Out-Null
 Copy-Item -Recurse multilingual-web/multilingual-web .agents/skills/
 ```
 
-Alternatively, copy only the inner directory containing SKILL.md into your user-wide Agent Skills directory. Invoke `$multilingual-web` in Codex or import the same directory into another Agent Skills-compatible coding assistant.
+也可以将包含 SKILL.md 的内层目录复制至用户级 Agent Skills 目录。在 Codex 中调用 `$multilingual-web`，或将同一目录导入其他兼容 Agent Skills 的编程助手。
 
-Example: "Use multilingual-web to add English, Simplified Chinese and Traditional Chinese to this app, preserving its existing UI and account flows."
+示例：“使用 multilingual-web 为当前应用增加英文、简体中文、繁体中文支持，并保留现有 UI 和账户流程。”
 
-## Use the runtime
+## 调用运行模块
 
-Requires Node.js 20+ for the tests and package use; browser usage requires a modern DOM.
+测试和程序包需要 Node.js 20 或以上版本；浏览器使用需要现代 DOM。
 
 ```bash
 npm install github:auraliushale-rgb/multilingual-web
@@ -53,7 +53,7 @@ const locale = i18n.requestLocale({
 console.log(locale); // zh-Hant
 ```
 
-Use your own locale catalog mapping supported language to message keys. Example keys are in `multilingual-web/assets/catalogs.js`. In the browser, load that catalog and `runtime.js` (or bundle them) and supply the catalogs to the controller:
+准备自己的语言目录，将各支持语言映射到消息键。示例位于 `multilingual-web/assets/catalogs.js`。在浏览器中加载目录与 `runtime.js`（或打包），传入控制器：
 
 ```html
 <button data-i18n="nav.settings">Settings</button>
@@ -61,35 +61,35 @@ Use your own locale catalog mapping supported language to message keys. Example 
 <script src="catalogs.js"></script>
 <script>
 const ui = MultilingualWeb.browserController({ catalogs: MultilingualCatalogs });
-ui.setLocale('zh-Hant'); // persist the explicit choice
+ui.setLocale('zh-Hant'); // 保存显式偏好
 </script>
 ```
 
-Use data-i18n only on text-only leaves; nested icons or controls should have separately annotated text. Other supported annotations are data-i18n-title, data-i18n-placeholder, data-i18n-aria-label, data-i18n-aria-description, data-i18n-aria-valuetext and data-i18n-alt. Add data-i18n-skip to exclude a subtree. The controller writes text/allowlisted attributes, not HTML. For frameworks, adapt these methods to the existing renderer rather than creating a competing translation layer.
+仅将 data-i18n 应用于纯文本叶节点，内部包含图标或控件时分别标注文字。还支持 data-i18n-title、data-i18n-placeholder、data-i18n-aria-label、data-i18n-aria-description、data-i18n-aria-valuetext、data-i18n-alt。使用 data-i18n-skip 排除子树。控制器只写入文本和允许的属性，不写入 HTML。框架应用应将这些方法适配到已有渲染体系，而不是建立相互竞争的翻译层。
 
-To render transactional email, use one locale for an event's subject, preheader and body:
+渲染事务邮件时，同一事件的主题、预标题和正文使用同一语言：
 
 ```js
 const t = i18n.translator(yourCatalogs);
 const mail = i18n.emailMessage(t, 'notice', 'en', { name: 'Example' });
-// mail: locale, subject, text, html
+// mail: locale、subject、text、html
 ```
 
-Use the recipient's saved preference for asynchronous notifications. The library renders messages but never sends mail. Implement actual links with a trusted URL builder and your own mail queue.
+异步通知使用收件人已保存的语言偏好。模块仅渲染邮件，不发送邮件。实际链接应使用可信 URL 构建器及应用自身的邮件队列。
 
-## Project structure
+## 项目结构
 
-- `multilingual-web/SKILL.md`: Agent Skill entrypoint.
-- `multilingual-web/agents/openai.yaml`: Skill interface metadata.
-- `multilingual-web/assets/runtime.js`: portable helpers for locale negotiation, catalog validation, interpolation, email rendering and browser UI.
-- `multilingual-web/assets/catalogs.js`: synthetic sample catalog.
-- `multilingual-web/assets/runtime.test.js`: Node test suite.
-- `multilingual-web/references/`: detailed UI, email and verification guidance.
+- `multilingual-web/SKILL.md`：Agent Skill 入口。
+- `multilingual-web/agents/openai.yaml`：Skill 界面元数据。
+- `multilingual-web/assets/runtime.js`：可移植的语言协商、目录校验、插值、邮件渲染和浏览器 UI 辅助函数。
+- `multilingual-web/assets/catalogs.js`：合成示例翻译目录。
+- `multilingual-web/assets/runtime.test.js`：Node 测试套件。
+- `multilingual-web/references/`：详细的 UI、邮件及验证指南。
 
-Run `npm test` from the repository root. The six tests cover language aliases, quality weights, preference ordering, catalog parity, interpolation/fallback and email safety. Browser behavior and real mail delivery must be tested by the integrating application.
+在仓库根目录运行 `npm test`。六项测试覆盖语言别名、权重、偏好顺序、翻译目录一致性、插值/回退及邮件安全。浏览器行为和真实邮件送达需由接入应用测试。
 
-## Security and limitations
+## 安全与限制
 
-The target application supplies trusted catalogs, its own state and authorization policy. Language preference is not authentication. Do not alter signed callback parameters, localize user content or log sensitive variables. Never inject translations via innerHTML. For legal and transactional text, review translations with appropriate expertise and preserve the same facts and consent scope in every locale.
+目标应用提供可信翻译目录、自身状态及授权策略。语言偏好并非身份认证。不要修改签名回调参数，不要翻译用户输入，也不要记录敏感插值参数。不要经由 innerHTML 注入翻译内容。法律和事务性文本需要适当专业审核，各语言的信息及同意范围必须保持一致。
 
-MIT license. See [LICENSE](LICENSE).
+采用 MIT 许可证，详见 [LICENSE](LICENSE)。
