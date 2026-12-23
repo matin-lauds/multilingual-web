@@ -1,0 +1,9 @@
+# Transactional email localization
+
+Select language for the intended recipient, not merely the operator who triggered the event. For request-driven mail, use the authenticated account preference if available; otherwise apply trusted locale cookie and weighted Accept-Language. For asynchronous mail, store a normalized locale alongside an authorized internal recipient identity. Use a stable account ID when possible; if an email-derived lookup is required, use a protected keyed digest and canonicalization under the application's own identity policy, never raw addresses in logs or URLs. A missing preference must not suppress a necessary security notification: fall back to the configured locale.
+
+Implement subject, preheader, plain text, HTML body, button labels and security notes for every supported locale. Keep purpose, facts, timestamps, expiry, consent scope and action requirements equivalent. Use a template registry keyed by event, not untrusted free-form template names. Audit message keys and placeholder parity.
+
+The runtime helper `emailMessage(t, event, locale, vars)` builds the same-locale subject, text and escaped HTML. It removes CR/LF from subjects. Its HTML renderer intentionally permits no translated HTML, links or executable markup. If the app requires an action link, use a trusted application URL builder, verify the HTTPS scheme and origin, and contextually escape the attribute. Do not send recovery codes, tokens, or full email bodies to analytics. Use locale-aware date formatting and preserve time zone disclosures.
+
+Use target app's own mail provider and queue. Render tests before sending: assert locale attributes, complete templates, no unresolved placeholders in source, escaping for malicious text, no header injection, and parity of essential information. Verify synthetic inbox deliveries on supported clients in a separate integration run. The reference package sends no mail and stores no recipient data.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Multilingual Web"
+  short_description: "Localize websites and transactional email"
+  default_prompt: "Use the multilingual-web skill to integrate safe UI and email localization into this project."
