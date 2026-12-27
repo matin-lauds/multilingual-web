@@ -1,8 +1,6 @@
 # Multilingual Web
 
-[简体中文](README.md) · **English**
-
-Use a shared message catalog for website copy, accessible labels and transactional email. The JavaScript runtime works in browsers and Node.js. It recognizes English, Simplified Chinese and Traditional Chinese. Applications supply reviewed translations.
+A single message catalog supplies website copy, accessible labels, and transactional email. The JavaScript runtime works in browsers and Node.js and supports English, Simplified Chinese, and Traditional Chinese. Each application supplies its own reviewed translations.
 
 [Runtime](multilingual-web/assets/runtime.js) · [Sample catalogs](multilingual-web/assets/catalogs.js) · [Locale and UI guide](multilingual-web/references/locales.md) · [Email guide](multilingual-web/references/email.md) · [Checklist](multilingual-web/references/verification.md)
 
@@ -34,11 +32,7 @@ console.log(mail.subject)
 console.log(mail.html.includes('A &amp; B'))
 ```
 
-```text
-zh-Hant 設定
-帳戶設定已更新
-true
-```
+The first line prints `zh-Hant` and the localized label for **Settings**. The second line gives the subject **Account settings updated** in Traditional Chinese. The final line prints `true` when the name is escaped correctly.
 
 In another application, run `npm install github:matin-lauds/multilingual-web`, load the module with `require('multilingual-web')` and supply your own catalogs.
 
@@ -46,15 +40,15 @@ In another application, run `npm install github:matin-lauds/multilingual-web`, l
 
 | Context | Precedence |
 | --- | --- |
-| Browser `browserController` | Valid `?lang=` choice → cookie → local storage → browser languages → fallback |
-| Server `requestLocale` | `ui_locale` cookie → weighted `Accept-Language` → fallback. Accepts a Headers instance or a plain header object. |
+| Browser `browserController` | Checks a valid `?lang=` choice first, then the cookie, local storage, browser languages, and the fallback, in that order. |
+| Server `requestLocale` | Checks the `ui_locale` cookie, then the weighted `Accept-Language` header, then the fallback. Accepts a `Headers` instance or a plain header object. |
 | Application `resolveLocale` | First valid match among `explicit`, `cookie`, `stored`, `languages` and `fallback`. The host retrieves account preferences and defines their priority. |
 
 `normalizeLocale` maps regional English tags such as `en-US` to `en`, maps `zh`, `zh-CN` and `zh-SG` to `zh-Hans`, and maps `zh-TW`, `zh-HK` and `zh-MO` to `zh-Hant`. Explicit script tags take precedence. Unsupported values return `null`. Header parsing ignores wildcards, zero weights and malformed weights while retaining source order for ties. The default fallback is English.
 
 ## Switch language in the browser
 
-Place this HTML in the checkout root and serve it over local HTTP. Each click cycles through the languages, updating `lang` and `data-locale` on `<html>`. Opening the page with `?lang=zh-TW` should display “您好，Lin”.
+Place this HTML in the checkout root and serve it over local HTTP. Each click cycles through the languages, updating `lang` and `data-locale` on `<html>`. With `?lang=zh-TW`, the page should greet Lin in Traditional Chinese.
 
 ```html
 <button id="language" type="button" data-i18n="nav.language">Language</button>
