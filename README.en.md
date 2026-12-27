@@ -1,95 +1,121 @@
 # Multilingual Web
 
-[简体中文](README.md) · English
+[简体中文](README.md) · **English**
 
-Localize websites and transactional email in Simplified Chinese, Traditional Chinese and English using a dependency-free JavaScript reference runtime. It operates on the host application's own translation catalogs and configuration.
+Use a shared message catalog for website copy, accessible labels and transactional email. The JavaScript runtime works in browsers and Node.js. It recognizes English, Simplified Chinese and Traditional Chinese. Applications supply reviewed translations.
 
-## Features
+[Runtime](multilingual-web/assets/runtime.js) · [Sample catalogs](multilingual-web/assets/catalogs.js) · [Locale and UI guide](multilingual-web/references/locales.md) · [Email guide](multilingual-web/references/email.md) · [Checklist](multilingual-web/references/verification.md)
 
-- Canonical locale identifiers, regional aliases and browser / weighted HTTP language negotiation.
-- Explicit choice → cookie → local storage → browser language → fallback, with safe storage handling.
-- Text-only, opt-in UI localization, accessible attributes and updates for dynamic annotated controls.
-- Keyed, complete-sentence translation catalogs and placeholder / key parity checks.
-- Same-locale email subject, preheader, plain text and escaped HTML, with guidance for saved recipient language.
-- Six executable synthetic tests and implementation checklists.
+## Render an email from request headers
 
-This is not an AI translator, hosted translation API or universal text converter. Supply your own reviewed catalogs and actual integration tests.
+Use Node.js 20 or newer. No third-party dependencies are required. Start by running the tests from the repository root.
+
+```sh
+git clone https://github.com/matin-lauds/multilingual-web.git
+cd multilingual-web
+npm test
+```
+
+Save this example as `demo.cjs` in the repository root and run `node demo.cjs`. French has the highest weight but is unsupported, so the next match is Traditional Chinese. The final line checks that the ampersand in the name was escaped in the HTML email.
+
+```js
+const i18n = require('./multilingual-web/assets/runtime.js')
+const catalogs = require('./multilingual-web/assets/catalogs.js')
+const issues = i18n.validateCatalogs(catalogs)
+if (issues.length) throw new Error(issues.join('\n'))
+
+const locale = i18n.requestLocale({
+  'Accept-Language': 'fr;q=1,zh-TW;q=0.9,en;q=0.7'
+})
+const t = i18n.translator(catalogs)
+const mail = i18n.emailMessage(t, 'notice', locale, { name: 'A & B' })
+console.log(locale, t('nav.settings', locale))
+console.log(mail.subject)
+console.log(mail.html.includes('A &amp; B'))
+```
+
+```text
+zh-Hant 設定
+帳戶設定已更新
+true
+```
+
+In another application, run `npm install github:matin-lauds/multilingual-web`, load the module with `require('multilingual-web')` and supply your own catalogs.
+
+## Locale selection
+
+| Context | Precedence |
+| --- | --- |
+| Browser `browserController` | Valid `?lang=` choice → cookie → local storage → browser languages → fallback |
+| Server `requestLocale` | `ui_locale` cookie → weighted `Accept-Language` → fallback. Accepts a Headers instance or a plain header object. |
+| Application `resolveLocale` | First valid match among `explicit`, `cookie`, `stored`, `languages` and `fallback`. The host retrieves account preferences and defines their priority. |
+
+`normalizeLocale` maps regional English tags such as `en-US` to `en`, maps `zh`, `zh-CN` and `zh-SG` to `zh-Hans`, and maps `zh-TW`, `zh-HK` and `zh-MO` to `zh-Hant`. Explicit script tags take precedence. Unsupported values return `null`. Header parsing ignores wildcards, zero weights and malformed weights while retaining source order for ties. The default fallback is English.
+
+## Switch language in the browser
+
+Place this HTML in the checkout root and serve it over local HTTP. Each click cycles through the languages, updating `lang` and `data-locale` on `<html>`. Opening the page with `?lang=zh-TW` should display “您好，Lin”.
+
+```html
+<button id="language" type="button" data-i18n="nav.language">Language</button>
+<p data-i18n="profile.greeting"></p>
+<script src="./multilingual-web/assets/runtime.js"></script>
+<script src="./multilingual-web/assets/catalogs.js"></script>
+<script>
+  const ui = MultilingualWeb.browserController({
+    catalogs: MultilingualCatalogs,
+    variables: () => ({ name: 'Lin' })
+  })
+  document.getElementById('language').addEventListener('click', () => {
+    const languages = MultilingualWeb.LOCALES
+    ui.setLocale(languages[(languages.indexOf(ui.locale) + 1) % languages.length])
+  })
+</script>
+```
+
+- A valid URL choice and a call to `ui.setLocale(tag)` attempt to save a cookie and local storage entry, both named `ui_locale` by default. Pass `false` as the second argument for a temporary switch. The current page can switch even when storage is blocked.
+- Put `data-i18n` on text-only leaves. For an icon button, annotate its text separately. Supported `data-i18n-` suffixes are `title`, `placeholder`, `aria-label`, `aria-description`, `aria-valuetext` and `alt`. Use `data-i18n-skip` to exclude a subtree. Preserve user input and signed callback URLs.
+- The controller observes added nodes and changes to translation attributes by default. It emits `localechange` on a switch. Call `ui.refresh()` when variables change and `ui.disconnect()` on teardown. In a framework, let its rendering layer own the text.
+
+## Maintain catalogs and email templates
+
+| API | Contract |
+| --- | --- |
+| `validateCatalogs(catalogs)` | Checks for missing, extra and blank entries and mismatched placeholder names against the English catalog by default. Expect `[]` in a build check. |
+| `translator(catalogs, fallback, onMissing)` | Returns a full-message lookup function. A missing translation invokes the callback and tries the fallback. Unknown keys and missing variables such as `{{name}}` throw. |
+| `emailMessage(t, event, locale, vars)` | Reads `.subject`, `.preheader` and `.body` for the same event and returns `locale`, `subject`, `text` and `html`. The HTML contains the hidden preheader. Subject line breaks are removed. |
+
+Use each recipient’s saved language for asynchronous mail. Review all three templates together so deadlines, required actions and consent scope stay equivalent. Plain text retains literal values. The HTML renderer escapes the preheader and body. The host supplies a trusted URL builder, delivery queue and mail provider. Keep sensitive variables out of logs and avoid inserting translations through `innerHTML`.
 
 ## Install the Agent Skill
 
-Run from the target repository root:
+From the target project's root, copy the inner directory containing [SKILL.md](multilingual-web/SKILL.md), its assets and references. For user-wide use, place the same directory in `~/.agents/skills/`. Other compatible assistants can import that directory directly.
 
 ```bash
-git clone https://github.com/auraliushale-rgb/multilingual-web.git
+git clone https://github.com/matin-lauds/multilingual-web.git
 mkdir -p .agents/skills
 cp -R multilingual-web/multilingual-web .agents/skills/
 ```
 
-Windows PowerShell:
+<details>
+<summary>Windows PowerShell</summary>
 
 ```powershell
-git clone https://github.com/auraliushale-rgb/multilingual-web.git
+git clone https://github.com/matin-lauds/multilingual-web.git
 New-Item -ItemType Directory -Force .agents/skills | Out-Null
 Copy-Item -Recurse multilingual-web/multilingual-web .agents/skills/
 ```
 
-Alternatively, copy only the inner directory containing SKILL.md into your user-wide Agent Skills directory. Invoke `$multilingual-web` in Codex or import the same directory into another Agent Skills-compatible coding assistant.
+</details>
 
-Example: "Use multilingual-web to add English, Simplified Chinese and Traditional Chinese to this app, preserving its existing UI and account flows."
+Try this request in Codex.
 
-## Use the runtime
+> $multilingual-web Share a three-language catalog across settings and notification emails. Preserve existing form behavior and check keys and placeholders.
 
-Requires Node.js 20+ for the tests and package use; browser usage requires a modern DOM.
+## Verification scope
 
-```bash
-npm install github:auraliushale-rgb/multilingual-web
-```
+[Six unit tests](multilingual-web/assets/runtime.test.js) cover aliases, weights, precedence, key and variable consistency, fallback and email escaping. Also test repeated switches, preferences after reload, dynamic controls, narrow layouts, blocked storage and rendering in a test inbox.
 
-```js
-const i18n = require('multilingual-web');
-const locale = i18n.requestLocale({
-  'accept-language': 'zh-TW;q=0.9,en;q=0.8'
-});
-console.log(locale); // zh-Hant
-```
+## License
 
-Use your own locale catalog mapping supported language to message keys. Example keys are in `multilingual-web/assets/catalogs.js`. In the browser, load that catalog and `runtime.js` (or bundle them) and supply the catalogs to the controller:
-
-```html
-<button data-i18n="nav.settings">Settings</button>
-<script src="runtime.js"></script>
-<script src="catalogs.js"></script>
-<script>
-const ui = MultilingualWeb.browserController({ catalogs: MultilingualCatalogs });
-ui.setLocale('zh-Hant'); // persist the explicit choice
-</script>
-```
-
-Use data-i18n only on text-only leaves; nested icons or controls should have separately annotated text. Other supported annotations are data-i18n-title, data-i18n-placeholder, data-i18n-aria-label, data-i18n-aria-description, data-i18n-aria-valuetext and data-i18n-alt. Add data-i18n-skip to exclude a subtree. The controller writes text/allowlisted attributes, not HTML. For frameworks, adapt these methods to the existing renderer rather than creating a competing translation layer.
-
-To render transactional email, use one locale for an event's subject, preheader and body:
-
-```js
-const t = i18n.translator(yourCatalogs);
-const mail = i18n.emailMessage(t, 'notice', 'en', { name: 'Example' });
-// mail: locale, subject, text, html
-```
-
-Use the recipient's saved preference for asynchronous notifications. The library renders messages but never sends mail. Implement actual links with a trusted URL builder and your own mail queue.
-
-## Project structure
-
-- `multilingual-web/SKILL.md`: Agent Skill entrypoint.
-- `multilingual-web/agents/openai.yaml`: Skill interface metadata.
-- `multilingual-web/assets/runtime.js`: portable helpers for locale negotiation, catalog validation, interpolation, email rendering and browser UI.
-- `multilingual-web/assets/catalogs.js`: synthetic sample catalog.
-- `multilingual-web/assets/runtime.test.js`: Node test suite.
-- `multilingual-web/references/`: detailed UI, email and verification guidance.
-
-Run `npm test` from the repository root. The six tests cover language aliases, quality weights, preference ordering, catalog parity, interpolation/fallback and email safety. Browser behavior and real mail delivery must be tested by the integrating application.
-
-## Security and limitations
-
-The target application supplies trusted catalogs, its own state and authorization policy. Language preference is not authentication. Do not alter signed callback parameters, localize user content or log sensitive variables. Never inject translations via innerHTML. For legal and transactional text, review translations with appropriate expertise and preserve the same facts and consent scope in every locale.
-
-MIT license. See [LICENSE](LICENSE).
+[MIT](LICENSE).
