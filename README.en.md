@@ -9,7 +9,7 @@ A single message catalog supplies website copy, accessible labels, and transacti
 Use Node.js 20 or newer. No third-party dependencies are required. Start by running the tests from the repository root.
 
 ```sh
-git clone https://github.com/matin-lauds/Lingua-Web.git multilingual-web
+git clone https://github.com/matin-lauds/multilingual-web.git
 cd multilingual-web
 npm test
 ```
@@ -34,7 +34,7 @@ console.log(mail.html.includes('A &amp; B'))
 
 The first line prints `zh-Hant` and the localized label for **Settings**. The second line gives the subject **Account settings updated** in Traditional Chinese. The final line prints `true` when the name is escaped correctly.
 
-In another application, run `npm install github:matin-lauds/Lingua-Web`, load the module with `require('multilingual-web')` and supply your own catalogs.
+In another application, run `npm install github:matin-lauds/multilingual-web`, load the module with `require('multilingual-web')` and supply your own catalogs.
 
 ## Locale selection
 
@@ -86,7 +86,7 @@ Use each recipient’s saved language for asynchronous mail. Review all three te
 From the target project's root, copy the inner directory containing [SKILL.md](multilingual-web/SKILL.md), its assets and references. For user-wide use, place the same directory in `~/.agents/skills/`. Other compatible assistants can import that directory directly.
 
 ```bash
-git clone https://github.com/matin-lauds/Lingua-Web.git multilingual-web
+git clone https://github.com/matin-lauds/multilingual-web.git
 mkdir -p .agents/skills
 cp -R multilingual-web/multilingual-web .agents/skills/
 ```
@@ -95,7 +95,7 @@ cp -R multilingual-web/multilingual-web .agents/skills/
 <summary>Windows PowerShell</summary>
 
 ```powershell
-git clone https://github.com/matin-lauds/Lingua-Web.git multilingual-web
+git clone https://github.com/matin-lauds/multilingual-web.git
 New-Item -ItemType Directory -Force .agents/skills | Out-Null
 Copy-Item -Recurse multilingual-web/multilingual-web .agents/skills/
 ```
