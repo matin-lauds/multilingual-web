@@ -1,6 +1,6 @@
 # Verification checklist
 
-1. Run `npm test` with Node.js 20 or newer. The six cases cover locale normalization, preference/header ordering, storage preference resolution, catalog key/placeholder parity, missing-key fallback and interpolation, and same-locale email HTML escaping.
+1. From the installed skill directory, run `node --test assets/runtime.test.js` with Node.js 20 or newer. From a repository checkout, `npm test` runs the same suite. Keep the [CommonJS marker](../assets/package.json) with the JavaScript files in ESM projects. The tests cover locale negotiation, catalog parity, interpolation, whole-email fallback, escaping, and browser state with a simulated window.
 2. In a test browser, ensure explicit choice wins over saved values and browser preferences, lang updates, reload retains choice, live browser changes respect pinned choices, dynamic elements translate once, and URL/query/hash state (especially authentication callback and signed links) remains intact.
 3. Check switches among English, Simplified and Traditional twice in both directions; verify no lost controls, focus, markup, IDs, user-entered values or event handlers. Test translated titles, placeholders, alt/ARIA text, mobile wrapping and long strings.
 4. Test catalogs for parity, independently review Traditional and English context, report missing keys using key/locale only, not private interpolation values. Confirm fallback copy is not advertised as translated.

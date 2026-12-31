@@ -14,10 +14,22 @@ An explicit URL locale may be persisted, but never rewrite authentication callba
 
 - Use one semantic key per full sentence/label, not a global search-and-replace pass over the UI.
 - Store complete locale copy, including labels, alt text, placeholders and accessible names. Maintain placeholder parity across translations.
-- Use professionally reviewed Traditional Chinese terms, not arbitrary character substitution; one-to-many cases such as 后/後 and 发/發/髮 depend on context. Use verified phrase dictionaries only as a supplement and never alter user content.
+- Use professionally reviewed Traditional Chinese terms. The correct rendering of some Simplified Chinese characters depends on context. Use verified phrase dictionaries only as a supplement and never alter user content.
 - Treat inputs, rich-text edits, identifiers, code snippets, amounts and external content as data. Keep language annotation explicit; avoid translating arbitrary DOM text.
 - Use textContent or an allowlisted non-URL attribute. Do not interpolate untrusted variables into raw HTML, CSS, scripts or links. For rich translations use structured components and validated parameters.
 - Preserve control focus, event handlers, selection, layout, and forms when switching language. Annotate leaves instead of containers with nested interactive content. Use a MutationObserver limited to annotated dynamic nodes; guard no-op writes and disconnect on teardown.
 - Test returning from an alternate locale to the original and repeated switches, dynamic content, saved preference, blocked storage, narrow screens, longer translations and callback preservation.
 
 The included controller is browser-only with injected catalogs. Do not use it in an SSR component before mounting; use server negotiated locale or your framework's built-in hydration mechanism to prevent flashes and mismatch. Browser controller behavior requires real DOM tests in the integrating app.
+
+## Loading the sample
+
+Keep `assets/package.json` beside the JavaScript files when copying them into an ES module project. It marks the runtime and catalogs as CommonJS. In Node.js you can default-import both from a file in the skill directory.
+
+```js
+import i18n from './assets/runtime.js'
+import catalogs from './assets/catalogs.js'
+console.log(i18n.validateCatalogs(catalogs))
+```
+
+In a browser, load both files as ordinary scripts before calling `globalThis.MultilingualWeb` and `globalThis.MultilingualCatalogs`. They do not provide native browser ESM exports.

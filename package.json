@@ -1,14 +1,13 @@
 {
   "name": "multilingual-web",
   "version": "0.1.0",
-  "description": "Reusable website and transactional-email internationalization skill and runtime",
-  "license": "MIT",
+  "description": "Agent Skill for localizing websites and transactional email. Includes a browser and Node.js runtime for locale selection, catalog validation and consistent email fallback.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "commonjs",
   "main": "multilingual-web/assets/runtime.js",
   "files": [
     "multilingual-web",
     "README.md",
-    "README.zh-CN.md",
     "LICENSE"
   ],
   "engines": {
@@ -16,5 +15,10 @@
   },
   "scripts": {
     "test": "node --test multilingual-web/assets/runtime.test.js"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matin-lauds/multilingual-web.git"
+  },
+  "author": "Amireux (https://github.com/matin-lauds)"
 }

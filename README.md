@@ -1,6 +1,42 @@
 # Multilingual Web
 
-A single message catalog supplies website copy, accessible labels, and transactional email. The JavaScript runtime works in browsers and Node.js and supports English, Simplified Chinese, and Traditional Chinese. Each application supplies its own reviewed translations.
+Use this Agent Skill to keep a website and its transactional emails in the same language. The included JavaScript runtime handles English, Simplified Chinese and Traditional Chinese in browsers and Node.js. Bring your own reviewed translations.
+
+[Skill instructions](multilingual-web/SKILL.md) · [Visual reference](#visual-reference) · [Noncommercial license](#license)
+
+## Install the skill
+
+From the target project, use the [Skills CLI](https://github.com/vercel-labs/skills) with Node.js 22.20 or newer. Choose your agent when prompted.
+
+```sh
+npx skills add matin-lauds/multilingual-web --skill multilingual-web
+```
+
+For a specific agent, append `-a codex` or `-a claude-code`. To install manually, copy the whole [`multilingual-web/`](multilingual-web/) folder. Check for `.agents/skills/multilingual-web/SKILL.md` in Codex or `.claude/skills/multilingual-web/SKILL.md` in Claude Code. Other [compatible agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) may use a different directory.
+
+The optional Node.js package below is separate from the skill installation. If your assistant can read local files but has no skill installer, ask it to read [SKILL.md](multilingual-web/SKILL.md) and follow the linked references for your task.
+
+## Try it
+
+In Codex, try the following prompt. In Claude Code, start it with `/multilingual-web` instead.
+
+> $multilingual-web Localize our settings form and its confirmation email. Keep existing input values, honor saved language choices and show what happens when the email subject is missing.
+
+Check the locale priority, catalog validation results and rendered email. The subject, preheader and body should use one language.
+
+## Visual reference
+
+![Profile language control and a sample account email in the selected language](multilingual-web/references/preview.png)
+
+Open [`multilingual-web/assets/preview.html`](multilingual-web/assets/preview.html) from a local checkout. Choose another language. The profile, accessible labels and local email example change together. The preview sends no mail.
+
+### Typography
+
+The preview uses 15px body, 23px page title and 13px language options. The font stack is `"Times New Roman", "Skill Tinos", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif`.
+
+The [local stylesheet](multilingual-web/assets/fonts/tinos.css) maps the bundled Latin Tinos Regular to 400 and Bold to 600–700. Keep the `fonts/` directory intact. Other families use the fonts available on the device.
+
+## Reference implementation
 
 [Runtime](multilingual-web/assets/runtime.js) · [Sample catalogs](multilingual-web/assets/catalogs.js) · [Locale and UI guide](multilingual-web/references/locales.md) · [Email guide](multilingual-web/references/email.md) · [Checklist](multilingual-web/references/verification.md)
 
@@ -35,6 +71,8 @@ console.log(mail.html.includes('A &amp; B'))
 The first line prints `zh-Hant` and the localized label for **Settings**. The second line gives the subject **Account settings updated** in Traditional Chinese. The final line prints `true` when the name is escaped correctly.
 
 In another application, run `npm install github:matin-lauds/multilingual-web`, load the module with `require('multilingual-web')` and supply your own catalogs.
+
+When copying the runtime into a Node.js ES module project, keep [assets/package.json](multilingual-web/assets/package.json) with the JavaScript files. See [Node.js and browser imports](multilingual-web/references/locales.md#loading-the-sample).
 
 ## Locale selection
 
@@ -77,39 +115,18 @@ Place this HTML in the checkout root and serve it over local HTTP. Each click cy
 | --- | --- |
 | `validateCatalogs(catalogs)` | Checks for missing, extra and blank entries and mismatched placeholder names against the English catalog by default. Expect `[]` in a build check. |
 | `translator(catalogs, fallback, onMissing)` | Returns a full-message lookup function. A missing translation invokes the callback and tries the fallback. Unknown keys and missing variables such as `{{name}}` throw. |
-| `emailMessage(t, event, locale, vars)` | Reads `.subject`, `.preheader` and `.body` for the same event and returns `locale`, `subject`, `text` and `html`. The HTML contains the hidden preheader. Subject line breaks are removed. |
+| `emailMessage(t, event, locale, vars)` | Reads `.subject`, `.preheader` and `.body` for the same event and returns `locale`, `subject`, `text` and `html`. With the bundled translator, a missing part switches the whole email to the fallback language. The HTML contains the hidden preheader. Subject line breaks are removed. |
 
 Use each recipient’s saved language for asynchronous mail. Review all three templates together so deadlines, required actions and consent scope stay equivalent. Plain text retains literal values. The HTML renderer escapes the preheader and body. The host supplies a trusted URL builder, delivery queue and mail provider. Keep sensitive variables out of logs and avoid inserting translations through `innerHTML`.
 
-## Install the Agent Skill
-
-From the target project's root, copy the inner directory containing [SKILL.md](multilingual-web/SKILL.md), its assets and references. For user-wide use, place the same directory in `~/.agents/skills/`. Other compatible assistants can import that directory directly.
-
-```bash
-git clone https://github.com/matin-lauds/multilingual-web.git
-mkdir -p .agents/skills
-cp -R multilingual-web/multilingual-web .agents/skills/
-```
-
-<details>
-<summary>Windows PowerShell</summary>
-
-```powershell
-git clone https://github.com/matin-lauds/multilingual-web.git
-New-Item -ItemType Directory -Force .agents/skills | Out-Null
-Copy-Item -Recurse multilingual-web/multilingual-web .agents/skills/
-```
-
-</details>
-
-Try this request in Codex.
-
-> $multilingual-web Share a three-language catalog across settings and notification emails. Preserve existing form behavior and check keys and placeholders.
-
 ## Verification scope
 
-[Six unit tests](multilingual-web/assets/runtime.test.js) cover aliases, weights, precedence, key and variable consistency, fallback and email escaping. Also test repeated switches, preferences after reload, dynamic controls, narrow layouts, blocked storage and rendering in a test inbox.
+[Unit tests](multilingual-web/assets/runtime.test.js) cover aliases, weights, precedence, key and variable consistency, fallback and email escaping. Also test repeated switches, preferences after reload, dynamic controls, narrow layouts, blocked storage and rendering in a test inbox.
 
 ## License
 
-[MIT](LICENSE).
+[Noncommercial License 1.0](LICENSE) · Copyright © 2026 Amireux ([@matin-lauds](https://github.com/matin-lauds)).
+
+You may install, use, adapt and share this version for noncommercial purposes under the license. **Commercial use requires prior written permission.** Contact [@matin-lauds](https://github.com/matin-lauds) with the intended use, distribution and duration. Earlier versions retain their original terms.
+
+The bundled [Tinos](https://fontsource.org/fonts/tinos) files from `@fontsource/tinos` 6.0.2 retain their separate [SIL Open Font License 1.1](multilingual-web/assets/fonts/OFL.txt).

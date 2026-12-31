@@ -12,9 +12,13 @@
   function normalizeLocale(raw) {
     if (typeof raw !== 'string') return null;
     const tag = raw.trim().toLowerCase().replace(/_/g, '-');
+    if (tag === 'tc' || tag === 'hant') return 'zh-Hant';
+    if (tag === 'sc' || tag === 'hans') return 'zh-Hans';
+    // Reject malformed overrides before they can pin a language preference.
+    try { Intl.getCanonicalLocales(tag); } catch { return null; }
     if (tag === 'en' || /^en-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag)) return 'en';
-    if (tag === 'tc' || tag === 'hant' || /^zh-hant(?:-|$)/.test(tag)) return 'zh-Hant';
-    if (tag === 'sc' || tag === 'hans' || /^zh-hans(?:-|$)/.test(tag)) return 'zh-Hans';
+    if (/^zh-hant(?:-|$)/.test(tag)) return 'zh-Hant';
+    if (/^zh-hans(?:-|$)/.test(tag)) return 'zh-Hans';
     if (/^zh-(?:tw|hk|mo)(?:-|$)/.test(tag)) return 'zh-Hant';
     if (tag === 'zh' || /^zh-(?:cn|sg)(?:-|$)/.test(tag)) return 'zh-Hans';
     return null;
@@ -29,9 +33,9 @@
   function parseAcceptLanguage(header = '') {
     return String(header).split(',').map((item, index) => {
       const [tag, ...params] = item.trim().split(';');
-      const quality = params.find(v => /^\s*q\s*=/i.test(v));
-      const q = quality ? quality.split('=')[1]?.trim() : '1';
-      const weight = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(q || '') ? Number(q) : 0;
+      const q = params.length === 0 ? '1' : params.length === 1 &&
+        /^\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/i.exec(params[0])?.[1];
+      const weight = Number(q) || 0;
       return { tag: tag.trim(), weight, index };
     }).filter(v => v.tag && v.tag !== '*' && v.weight > 0)
       .sort((a,b) => b.weight - a.weight || a.index - b.index).map(v => v.tag);
@@ -70,8 +74,9 @@
   }
   function validateCatalogs(catalogs, fallback = 'en') {
     const errors = [];
-    const base = catalogs[normalizeLocale(fallback) || 'en'];
-    if (!base || typeof base !== 'object') return ['Missing fallback catalog'];
+    const base = catalogs?.[normalizeLocale(fallback) || 'en'];
+    if (!base || typeof base !== 'object' || Array.isArray(base) || !Object.keys(base).length)
+      return ['Missing or empty fallback catalog'];
     for (const locale of LOCALES) {
       const catalog = catalogs[locale];
       for (const [key, template] of Object.entries(base)) {
@@ -88,19 +93,30 @@
   }
   function translator(catalogs, fallback = 'en', onMissing = () => {}) {
     const baseLocale = normalizeLocale(fallback) || 'en';
-    return (key, rawLocale, vars = {}) => {
+    const hasMessage = (locale, key) => own(catalogs[locale], key) &&
+      typeof catalogs[locale][key] === 'string' && Boolean(catalogs[locale][key].trim());
+    // Resolve every part of an email together so its declared language matches the copy.
+    function resolveMessageLocale(keys, rawLocale) {
       const locale = normalizeLocale(rawLocale) || baseLocale;
-      let text = own(catalogs[locale], key) ? catalogs[locale][key] : null;
-      if (typeof text !== 'string' || !text.trim()) {
-        onMissing(key, locale);
-        text = own(catalogs[baseLocale], key) ? catalogs[baseLocale][key] : null;
+      const missing = keys.filter(key => !hasMessage(locale, key));
+      if (!missing.length) return locale;
+      for (const key of missing) onMissing(key, locale);
+      for (const key of keys) {
+        if (!hasMessage(baseLocale, key)) throw new Error('Unknown message key: ' + key);
       }
-      if (typeof text !== 'string') throw new Error('Unknown message key: ' + key);
-      return interpolate(text, vars);
+      return baseLocale;
+    }
+    const t = (key, rawLocale, vars = {}) => {
+      const locale = resolveMessageLocale([key], rawLocale);
+      return interpolate(catalogs[locale][key], vars);
     };
+    t.resolveMessageLocale = resolveMessageLocale;
+    return t;
   }
   function emailMessage(t, event, locale, vars = {}) {
-    const lang = normalizeLocale(locale) || 'en';
+    const keys = ['subject', 'preheader', 'body'].map(part => event + '.' + part);
+    const selected = t.resolveMessageLocale?.(keys, locale) ?? locale;
+    const lang = normalizeLocale(selected) || 'en';
     const subject = t(event + '.subject', lang, vars).replace(/[\r\n]+/g, ' ');
     const preheader = t(event + '.preheader', lang, vars);
     const body = t(event + '.body', lang, vars);
@@ -130,14 +146,14 @@
         '; Path=/; Max-Age=31536000; SameSite=Lax' + (win.location.protocol === 'https:' ? '; Secure' : ''); } catch {}
     };
     function render(el) {
-      if (!el || el.nodeType !== 1 || el.closest('[data-i18n-skip], [contenteditable]:not([contenteditable="false"]), script, style, textarea, code, pre')) return;
+      if (!el || el.nodeType !== 1 || el.closest('[data-i18n-skip], [contenteditable]:not([contenteditable="false"]), script, style, code, pre')) return;
       for (const attr of selectors) {
         const key = el.getAttribute(attr);
         if (!key) continue;
+        // Never replace control values, icons or nested controls with text.
+        if (attr === 'data-i18n' && (el.children.length || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) continue;
         const value = t(key, locale, variables(el, key));
         if (attr === 'data-i18n') {
-          // Text-only leaves; don't destroy buttons/icons, form controls or descendants.
-          if (el.children.length || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) continue;
           if (el.textContent !== value) el.textContent = value;
         } else {
           const target = attr.slice('data-i18n-'.length);
