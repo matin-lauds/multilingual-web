@@ -123,6 +123,20 @@ Use each recipient’s saved language for asynchronous mail. Review all three te
 
 [Unit tests](multilingual-web/assets/runtime.test.js) cover aliases, weights, precedence, key and variable consistency, fallback and email escaping. Also test repeated switches, preferences after reload, dynamic controls, narrow layouts, blocked storage and rendering in a test inbox.
 
+## GitHub Packages
+
+For projects that use npm, [configure GitHub Packages authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages) with `read:packages`. Add this scope to your project’s `.npmrc` and keep credentials in your user configuration.
+
+~~~ini
+@matin-lauds:registry=https://npm.pkg.github.com
+~~~
+
+~~~sh
+npm install @matin-lauds/multilingual-web
+~~~
+
+Use `@matin-lauds/multilingual-web` as the module name when importing this version. To install the skill manually, copy `node_modules/@matin-lauds/multilingual-web/multilingual-web/` into your agent’s skills directory. You can also [download a release ZIP](https://github.com/matin-lauds/multilingual-web/releases) without registry credentials.
+
 ## License
 
 [Noncommercial License 1.0](LICENSE) · Copyright © 2026 Amireux ([@matin-lauds](https://github.com/matin-lauds)).
